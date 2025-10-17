@@ -366,8 +366,14 @@ async def create_comment(
             {"$inc": {"comment_count": 1}}
         )
         
-        comment_doc["id"] = str(result.inserted_id)
-        return comment_doc
+        return {
+            "id": str(result.inserted_id),
+            "post_id": post_id,
+            "author_id": current_user["id"],
+            "author_username": current_user["username"],
+            "text": comment_data.text,
+            "created_at": comment_doc["created_at"].isoformat()
+        }
     except:
         raise HTTPException(status_code=400, detail="Invalid post ID")
 
