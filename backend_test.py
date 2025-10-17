@@ -582,6 +582,7 @@ def run_all_tests():
         test_auth_register_user,
         test_auth_register_admin,
         test_auth_login,
+        test_auth_login_admin,
         test_auth_me,
         test_create_post_1,
         test_create_post_2,
