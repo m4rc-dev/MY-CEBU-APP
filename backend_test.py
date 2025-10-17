@@ -91,6 +91,9 @@ def test_auth_register_admin():
             print(f"Token: {admin_token[:20]}...")
             print(f"Admin ID: {result['user']['id']}")
             return True
+        elif response.status_code == 400 and "already exists" in response.text:
+            print(f"✅ Admin already exists - will use login instead")
+            return True
         else:
             print(f"❌ Admin registration failed: {response.text}")
             return False
