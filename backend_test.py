@@ -130,6 +130,35 @@ def test_auth_login():
         print(f"❌ Error: {e}")
         return False
 
+def test_auth_login_admin():
+    """Test 3.5: Login with admin"""
+    global admin_token
+    print("\n=== Test 3.5: Login with admin ===")
+    
+    url = f"{API_URL}/auth/login"
+    data = {
+        "username": "admin",
+        "password": "admin123"
+    }
+    
+    try:
+        response = requests.post(url, json=data)
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 200:
+            result = response.json()
+            admin_token = result.get('token')
+            print(f"✅ Admin login successful")
+            print(f"Token: {admin_token[:20]}...")
+            return True
+        else:
+            print(f"❌ Admin login failed: {response.text}")
+            return False
+    except Exception as e:
+        print(f"❌ Error: {e}")
+        return False
+
 def test_auth_me():
     """Test 4: Get current user info"""
     print("\n=== Test 4: Get Current User Info ===")
