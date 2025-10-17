@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,38 +13,37 @@ import {
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from 'expo-router';
-import { Picker } from '@react-native-picker/picker';
-
-const CEBU_BARANGAYS = [
-  'Apas', 'Guadalupe', 'Lahug', 'Mabolo', 'Talamban',
-  'Busay', 'Capitol Site', 'Kasambagan', 'Sambag I', 'Sambag II',
-  'Pardo', 'Tisa', 'Basak San Nicolas', 'Basak Pardo', 'Pahina Central'
-];
+import { Ionicons } from '@expo/vector-icons';
 
 export default function Index() {
-  const { login, register, loading: authLoading } = useAuth();
+  const { login, loading: authLoading, user } = useAuth();
   const router = useRouter();
-  const [isLogin, setIsLogin] = useState(true);
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [barangay, setBarangay] = useState(CEBU_BARANGAYS[0]);
-  const [role, setRole] = useState('user');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async () => {
-    if (!username || !password) {
+  useEffect(() => {
+    if (user) {
+      // Redirect based on role
+      if (user.role === 'resident') {
+        router.replace('/resident');
+      } else if (user.role === 'staff') {
+        router.replace('/staff');
+      } else if (user.role === 'admin') {
+        router.replace('/admin');
+      }
+    }
+  }, [user]);
+
+  const handleLogin = async () => {
+    if (!email || !password) {
       Alert.alert('Error', 'Please fill all fields');
       return;
     }
 
     setLoading(true);
     try {
-      if (isLogin) {
-        await login(username, password);
-      } else {
-        await register(username, password, barangay, role);
-      }
-      router.replace('/(tabs)/home');
+      await login(email, password);
     } catch (error: any) {
       Alert.alert('Error', error.message);
     } finally {
@@ -55,7 +54,7 @@ export default function Index() {
   if (authLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#E74C3C" />
+        <ActivityIndicator size="large" color="#3498DB" />
       </View>
     );
   }
@@ -67,18 +66,22 @@ export default function Index() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={styles.title}>Cebu App</Text>
-          <Text style={styles.subtitle}>Report barangay issues in Cebu City</Text>
+          <Ionicons name="business" size={64} color="#3498DB" />
+          <Text style={styles.title}>Cebu City Services</Text>
+          <Text style={styles.subtitle}>Report, Track, and Resolve</Text>
         </View>
 
         <View style={styles.form}>
+          <Text style={styles.formTitle}>Login</Text>
+          
           <TextInput
             style={styles.input}
-            placeholder="Username"
-            value={username}
-            onChangeText={setUsername}
+            placeholder="Email"
+            value={email}
+            onChangeText={setEmail}
             autoCapitalize="none"
-            placeholderTextColor="#7F8C8D"
+            keyboardType="email-address"
+            placeholderTextColor="#95A5A6"
           />
 
           <TextInput
@@ -87,57 +90,32 @@ export default function Index() {
             value={password}
             onChangeText={setPassword}
             secureTextEntry
-            placeholderTextColor="#7F8C8D"
+            placeholderTextColor="#95A5A6"
           />
-
-          {!isLogin && (
-            <>
-              <View style={styles.pickerContainer}>
-                <Text style={styles.label}>Barangay</Text>
-                <Picker
-                  selectedValue={barangay}
-                  onValueChange={setBarangay}
-                  style={styles.picker}
-                >
-                  {CEBU_BARANGAYS.map(brgy => (
-                    <Picker.Item key={brgy} label={brgy} value={brgy} />
-                  ))}
-                </Picker>
-              </View>
-
-              <View style={styles.pickerContainer}>
-                <Text style={styles.label}>Account Type</Text>
-                <Picker
-                  selectedValue={role}
-                  onValueChange={setRole}
-                  style={styles.picker}
-                >
-                  <Picker.Item label="Citizen" value="user" />
-                  <Picker.Item label="Municipality Official" value="admin" />
-                </Picker>
-              </View>
-            </>
-          )}
 
           <TouchableOpacity 
             style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={handleSubmit}
+            onPress={handleLogin}
             disabled={loading}
           >
             {loading ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={styles.buttonText}>
-                {isLogin ? 'Login' : 'Register'}
-              </Text>
+              <Text style={styles.buttonText}>Login</Text>
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => setIsLogin(!isLogin)}>
+          <TouchableOpacity onPress={() => router.push('/register')}>
             <Text style={styles.switchText}>
-              {isLogin ? "Don't have an account? Register" : 'Already have an account? Login'}
+              Don't have an account? Register
             </Text>
           </TouchableOpacity>
+        </View>
+
+        <View style={styles.infoBox}>
+          <Text style={styles.infoTitle}>Default Admin Account:</Text>
+          <Text style={styles.infoText}>Email: admin@cebu.gov</Text>
+          <Text style={styles.infoText}>Password: admin123</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -165,9 +143,10 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   title: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: 'bold',
-    color: '#E74C3C',
+    color: '#2C3E50',
+    marginTop: 16,
     marginBottom: 8,
   },
   subtitle: {
@@ -185,6 +164,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
+  formTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#2C3E50',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
   input: {
     borderWidth: 1,
     borderColor: '#BDC3C7',
@@ -194,22 +180,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#2C3E50',
   },
-  pickerContainer: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    color: '#7F8C8D',
-    marginBottom: 8,
-    fontWeight: '600',
-  },
-  picker: {
-    borderWidth: 1,
-    borderColor: '#BDC3C7',
-    borderRadius: 8,
-  },
   button: {
-    backgroundColor: '#E74C3C',
+    backgroundColor: '#3498DB',
     borderRadius: 8,
     padding: 16,
     alignItems: 'center',
@@ -228,5 +200,22 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 16,
     fontSize: 14,
+  },
+  infoBox: {
+    backgroundColor: '#FFF3CD',
+    padding: 16,
+    borderRadius: 8,
+    marginTop: 24,
+    borderWidth: 1,
+    borderColor: '#FFC107',
+  },
+  infoTitle: {
+    fontWeight: 'bold',
+    color: '#856404',
+    marginBottom: 8,
+  },
+  infoText: {
+    color: '#856404',
+    fontSize: 12,
   },
 });
