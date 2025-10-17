@@ -234,10 +234,22 @@ async def create_post(post_data: PostCreate, current_user = Depends(get_current_
     }
     
     result = await db.posts.insert_one(post_doc)
-    post_doc["id"] = str(result.inserted_id)
-    post_doc["upvote_count"] = 0
     
-    return post_doc
+    return {
+        "id": str(result.inserted_id),
+        "title": post_data.title,
+        "description": post_data.description,
+        "barangay": post_data.barangay,
+        "category": post_data.category,
+        "images": post_data.images,
+        "author_id": current_user["id"],
+        "author_username": current_user["username"],
+        "upvotes": [],
+        "upvote_count": 0,
+        "comment_count": 0,
+        "status": "pending",
+        "created_at": post_doc["created_at"].isoformat()
+    }
 
 @api_router.get("/posts/{post_id}")
 async def get_post(post_id: str):
